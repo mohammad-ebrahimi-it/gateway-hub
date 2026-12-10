@@ -1,0 +1,92 @@
+package ir.gatewayhub.payment.transaction;
+
+import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+
+@Entity
+@Table(name = "payment_transaction")
+public class PaymentTransaction {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "gateway_id")
+    private Long gatewayId;
+
+    @Column(name = "merchant_order_id")
+    private String merchantOrderId;
+
+    private BigDecimal amount;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private Currency currency;
+
+    @Column(name = "amount_irr")
+    private BigDecimal amountIrr;
+
+    @Column(name = "pay_token_hash")
+    private String payTokenHash;
+
+    @Column(name = "callback_url")
+    private String callbackUrl;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    private PaymentStatus status;
+
+    @Column(name = "switch_count")
+    private int switchCount;
+
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "expires_at")
+    private Instant expiresAt;
+
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "created_at")
+    private Instant createdAt;
+
+    @Version
+    private long version;
+
+    public PaymentTransaction() {
+
+    }
+
+    public static PaymentTransaction create(Long gatewayId, String merchantOrderId,
+                                            BigDecimal amount, Currency currency,
+                                            String payTokenHash, String callbackUrl, Instant now) {
+        PaymentTransaction paymentTransaction = new PaymentTransaction();
+
+        paymentTransaction.gatewayId = gatewayId;
+        paymentTransaction.merchantOrderId = merchantOrderId;
+        paymentTransaction.amount = amount;
+        paymentTransaction.currency = currency;
+        paymentTransaction.amountIrr = currency == Currency.IRT ? amount.multiply(BigDecimal.TEN) : amount;
+        paymentTransaction.payTokenHash = payTokenHash;
+        paymentTransaction.callbackUrl = callbackUrl;
+        paymentTransaction.status = PaymentStatus.CREATED;
+        paymentTransaction.createdAt = now;
+        paymentTransaction.expiresAt = now.plus(Duration.ofMinutes(15));
+
+        return paymentTransaction;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public BigDecimal getAmountIrr() {
+        return amountIrr;
+    }
+
+    public PaymentStatus getStatus() {
+        return status;
+    }
+}
