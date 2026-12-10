@@ -3,3 +3,9 @@ server:
 spring:
   application:
     name: payment-service
+  datasource:
+    url: jdbc:mysql://localhost:3306/payment_db
+    username: root
+    password: ${DB_PASSWORD}
+  flyway:
+    locations: classpath:db/migration/payment

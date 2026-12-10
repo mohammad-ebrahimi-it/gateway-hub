@@ -1,0 +1,20 @@
+CREATE TABLE payment_transaction (
+                                     id                BIGINT        NOT NULL AUTO_INCREMENT,
+                                     gateway_id        BIGINT        NOT NULL,
+                                     merchant_order_id VARCHAR(64)   NOT NULL,
+                                     amount            DECIMAL(20,0) NOT NULL,
+                                     currency          VARCHAR(3)    NOT NULL,
+                                     amount_irr        DECIMAL(20,0) NOT NULL,
+                                     pay_token_hash    VARCHAR(64)   NOT NULL,
+                                     callback_url      VARCHAR(2048) NOT NULL,
+                                     status            VARCHAR(20)   NOT NULL,
+                                     switch_count      INT           NOT NULL DEFAULT 0,
+                                     expires_at        DATETIME(6)   NOT NULL,
+                                     created_at        DATETIME(6)   NOT NULL,
+                                     version           BIGINT        NOT NULL DEFAULT 0,
+                                     PRIMARY KEY (id),
+                                     UNIQUE KEY uq_gateway_order (gateway_id, merchant_order_id),
+                                     UNIQUE KEY uq_pay_token (pay_token_hash),
+                                     CONSTRAINT chk_amount CHECK (amount > 0 AND amount_irr > 0),
+                                     CONSTRAINT chk_currency CHECK (currency IN ('IRR', 'IRT'))
+);
