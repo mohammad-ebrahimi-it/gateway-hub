@@ -1,6 +1,7 @@
 package ir.gatewayhub.payment.routing.web;
 
 import ir.gatewayhub.payment.routing.Exceptions.UnknownProviderException;
+import ir.gatewayhub.payment.transaction.DuplicateOrderException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -41,6 +42,13 @@ public class ApiExceptionHandler {
         problem.setProperty("code", "VALIDATION_FAILED");
         problem.setProperty("errors", errors);
 
+        return problem;
+    }
+
+    @ExceptionHandler(DuplicateOrderException.class)
+    ProblemDetail handleDuplicateOrder(DuplicateOrderException ex) {
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setProperty("code", "DUPLICATE_ORDER");
         return problem;
     }
 }
