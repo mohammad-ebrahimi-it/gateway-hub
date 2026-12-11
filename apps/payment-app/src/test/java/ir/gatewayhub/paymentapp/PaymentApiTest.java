@@ -47,6 +47,13 @@ public class PaymentApiTest {
 
         assertThat(mvc.get().uri("/pay/{token}", payToken).exchange()).hasStatus(409);
     }
+    @Test
+    void rejects_negative_amount() {
+        assertThat(post("""
+            {"orderId":"x-1","amount":-5,"currency":"IRT",
+             "callbackUrl":"https://shop.test/callback"}
+            """)).hasStatus(422);
+    }
     private MvcTestResult post(String body) {
         return mvc.post()
                 .uri("/api/v1/payments")

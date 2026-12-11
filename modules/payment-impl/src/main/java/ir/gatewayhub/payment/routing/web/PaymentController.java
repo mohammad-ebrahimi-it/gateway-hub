@@ -1,5 +1,7 @@
 package ir.gatewayhub.payment.routing.web;
 
+import ir.gatewayhub.payment.routing.web.dto.CreatePaymentRequest;
+import ir.gatewayhub.payment.routing.web.dto.CreatePaymentResponse;
 import ir.gatewayhub.payment.transaction.Currency;
 import ir.gatewayhub.payment.transaction.services.PaymentService;
 import jakarta.validation.Valid;
@@ -28,10 +30,10 @@ public class PaymentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public PaymentService.Create create(@RequestHeader("X-Gateway-Id") Long gatewayId,
-        @Valid @RequestBody CreateRequest request) {
-        return service.create(gatewayId, request.orderId, request.amount,
-                request.currency, request.callbackUrl);
+    public CreatePaymentResponse create(@RequestHeader("X-Gateway-Id") Long gatewayId,
+                                        @Valid @RequestBody CreatePaymentRequest request) {
+        return CreatePaymentResponse.from(service.create(gatewayId, request.orderId(), request.amount(),
+                request.currency(), request.callbackUrl()));
     }
 
 

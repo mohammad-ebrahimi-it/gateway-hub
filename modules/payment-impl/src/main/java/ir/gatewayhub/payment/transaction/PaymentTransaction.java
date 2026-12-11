@@ -1,5 +1,6 @@
 package ir.gatewayhub.payment.transaction;
 
+import ir.gatewayhub.payment.transaction.Exceptions.InvalidPaymentStateException;
 import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;

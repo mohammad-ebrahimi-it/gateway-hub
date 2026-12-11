@@ -1,4 +1,4 @@
-package ir.gatewayhub.payment.transaction;
+package ir.gatewayhub.payment.transaction.Exceptions;
 
 public class ProviderUnavailableException extends RuntimeException {
     public ProviderUnavailableException(Throwable cause) {
