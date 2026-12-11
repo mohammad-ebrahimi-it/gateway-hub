@@ -1,5 +1,6 @@
 package ir.gatewayhub.payment.transaction.services;
 
+import ir.gatewayhub.payment.api.spi.PaymentProvider;
 import ir.gatewayhub.payment.api.spi.TokenRequest;
 import ir.gatewayhub.payment.api.spi.TokenResult;
 import ir.gatewayhub.payment.routing.ProviderRegistry;
@@ -31,15 +32,17 @@ public class PaymentService {
     private final String publicBaseUrl;
     private final ProviderRegistry providers;
     private final PayTokenGenerator tokens;
+    private final PaymentAttemptRepository attempts;
 
     public PaymentService(PaymentTransactionRepository repository, Clock clock,
                           ProviderRegistry providers,
-                          @Value("${payment.public-base-url}") String publicBaseUrl, PayTokenGenerator tokens) {
+                          @Value("${payment.public-base-url}") String publicBaseUrl, PayTokenGenerator tokens, PaymentAttemptRepository attempts) {
         this.repository = repository;
         this.clock = clock;
         this.providers = providers;
         this.publicBaseUrl = publicBaseUrl;
         this.tokens = tokens;
+        this.attempts = attempts;
     }
 
 
@@ -69,6 +72,11 @@ public class PaymentService {
 
         payment.startRouting(clock.instant());
         payment = repository.saveAndFlush(payment);
+        PaymentProvider provider = providers.first();
+
+        PaymentAttempt attempt = attempts.saveAndFlush(PaymentAttempt.start(
+                payment.getId(), 1, provider.code().value(), clock.instant()
+        ));
 
         TokenResult result;
 
@@ -79,11 +87,15 @@ public class PaymentService {
                     URI.create(publicBaseUrl + "/callback/" + payToken)
             ));
         } catch (RuntimeException exception) {
+            attempt.fail(exception.getClass().getSimpleName(), clock.instant());
+            attempts.saveAndFlush(attempt);
             payment.markFailed();
             repository.saveAndFlush(payment);
             throw new ProviderUnavailableException(exception);
         }
 
+        attempt.succeed(result.providerRef(), clock.instant());
+        attempts.saveAndFlush(attempt);
         payment.makeRedirected();
         repository.saveAndFlush(payment);
 
