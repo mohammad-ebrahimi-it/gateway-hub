@@ -2,7 +2,11 @@ package ir.gatewayhub.payment.routing.web;
 
 import ir.gatewayhub.payment.routing.Exceptions.UnknownProviderException;
 import ir.gatewayhub.payment.transaction.DuplicateOrderException;
+import ir.gatewayhub.payment.transaction.InvalidPaymentStateException;
+import ir.gatewayhub.payment.transaction.PaymentNotFoundException;
+import ir.gatewayhub.payment.transaction.ProviderUnavailableException;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.validation.FieldError;
@@ -49,6 +53,28 @@ public class ApiExceptionHandler {
     ProblemDetail handleDuplicateOrder(DuplicateOrderException ex) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setProperty("code", "DUPLICATE_ORDER");
+        return problem;
+    }
+
+    @ExceptionHandler(PaymentNotFoundException.class)
+    ProblemDetail handleNotFound(PaymentNotFoundException exception) {
+        return problem(HttpStatus.NOT_FOUND, "PAYMENT_NOT_FOUND", exception.getMessage());
+    }
+
+    @ExceptionHandler({InvalidPaymentStateException.class, OptimisticLockingFailureException.class})
+    ProblemDetail handleInvalidStatus(RuntimeException exception) {
+        return problem(HttpStatus.CONFLICT, "INVALID_PAYMENT_STATE", exception.getMessage());
+    }
+
+    @ExceptionHandler(ProviderUnavailableException.class)
+    ProblemDetail handleProviderDown(ProviderUnavailableException exception) {
+        return problem(HttpStatus.BAD_GATEWAY, "PROVIDER_UNAVAILABLE", exception.getMessage());
+    }
+
+    private ProblemDetail problem(HttpStatus status, String code, String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setProperty("code", code);
+
         return problem;
     }
 }

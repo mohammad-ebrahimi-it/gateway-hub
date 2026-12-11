@@ -1,5 +1,6 @@
 package ir.gatewayhub.paymentapp;
 
+import com.jayway.jsonpath.JsonPath;
 import org.springframework.http.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +31,21 @@ public class PaymentApiTest {
 
         assertThat(post(body)).hasStatus(201);
         assertThat(post(body)).hasStatus(409);
+    }
+
+    @Test
+    void redirects_payer_only_one() throws Exception {
+        MvcTestResult response = post("""
+                {"orderId":"%s","amount":50000,"currency":"IRT",
+                 "callbackUrl":"https://shop.test/callback"}
+                """.formatted(UUID.randomUUID()));
+        String payToken = JsonPath.read(response.getResponse().getContentAsString(), "$.payToken");
+
+        MvcTestResult first = mvc.get().uri("/pay/{token}", payToken).exchange();
+        assertThat(first).hasStatus(302);
+        assertThat(first.getResponse().getHeader("Location")).startsWith("https://mock.test/pay/");
+
+        assertThat(mvc.get().uri("/pay/{token}", payToken).exchange()).hasStatus(409);
     }
     private MvcTestResult post(String body) {
         return mvc.post()

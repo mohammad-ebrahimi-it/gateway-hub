@@ -89,4 +89,29 @@ public class PaymentTransaction {
     public PaymentStatus getStatus() {
         return status;
     }
+
+    public void startRouting(Instant now) {
+        requireStatus(PaymentStatus.CREATED);
+        if (now.isAfter(expiresAt)) {
+            throw new InvalidPaymentStateException("payment is expired");
+        }
+        status = PaymentStatus.ROUTING;
+    }
+
+    public void makeRedirected() {
+        requireStatus(PaymentStatus.ROUTING);
+        status = PaymentStatus.REDIRECTED;
+    }
+
+    public void markFailed() {
+        requireStatus(PaymentStatus.ROUTING);
+        status = PaymentStatus.FAILED;
+    }
+
+
+    private void requireStatus(PaymentStatus expected) {
+        if (status != expected) {
+            throw new InvalidPaymentStateException("payment is " + status + ", expected " + expected);
+        }
+    }
 }

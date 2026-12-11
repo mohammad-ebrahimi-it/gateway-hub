@@ -6,6 +6,7 @@ import ir.gatewayhub.payment.api.spi.ProviderCode;
 import ir.gatewayhub.payment.routing.Exceptions.UnknownProviderException;
 import org.springframework.stereotype.Component;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,5 +34,11 @@ public class ProviderRegistry {
 
     public Set<ProviderCode> codes() {
         return this.providers.keySet();
+    }
+
+    public PaymentProvider first() {
+        return this.providers.values().stream()
+                .min(Comparator.comparing(p -> p.code().value()))
+                .orElseThrow(() -> new IllegalStateException("no provider registered"));
     }
 }
