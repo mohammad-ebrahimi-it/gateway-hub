@@ -2,11 +2,11 @@ package ir.gatewayhub.paymentapp;
 
 import com.jayway.jsonpath.JsonPath;
 import ir.gatewayhub.payment.transaction.*;
-import org.springframework.http.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -65,13 +65,15 @@ public class PaymentApiTest {
         assertThat(saved.getFirst().getStatus()).isEqualTo(AttemptStatus.SUCCEEDED);
         assertThat(first.getResponse().getHeader("Location")).endsWith(saved.getFirst().getProviderRef());
     }
+
     @Test
     void rejects_negative_amount() {
         assertThat(post("""
-            {"orderId":"x-1","amount":-5,"currency":"IRT",
-             "callbackUrl":"https://shop.test/callback"}
-            """)).hasStatus(422);
+                {"orderId":"x-1","amount":-5,"currency":"IRT",
+                 "callbackUrl":"https://shop.test/callback"}
+                """)).hasStatus(422);
     }
+
     private MvcTestResult post(String body) {
         return mvc.post()
                 .uri("/api/v1/payments")

@@ -13,7 +13,7 @@ public class PaymentAttempt {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long Id;
+    private Long id;
 
     @Column(name = "transaction_id")
     private Long transactionId;
@@ -74,5 +74,9 @@ public class PaymentAttempt {
 
     public String getProviderRef() {
         return providerRef;
+    }
+
+    public Long getId() {
+        return id;
     }
 }
