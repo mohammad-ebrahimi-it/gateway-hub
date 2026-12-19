@@ -23,6 +23,8 @@ public class PaymentStateService {
 
     public record Started(Long transactionId, Long attemptId, BigDecimal amountIrr) {}
 
+    public record CallbackResult(String merchantOrderId, String callbackUrl, boolean changed) {}
+
     @Transactional
     public Started begin(String payTokenHash, PaymentProvider provider) {
         PaymentTransaction tx = transactions.findByPayTokenHash(payTokenHash)
@@ -53,6 +55,16 @@ public class PaymentStateService {
         PaymentAttempt attempt = attempts.findById(attemptId).orElseThrow();
         attempt.fail(failureType, clock.instant());
         tx.markFailed();
+    }
+
+    @Transactional
+    public CallbackResult recordCallback(String payTokenHash, String reportedStatus) {
+        PaymentTransaction transaction = transactions.findByPayTokenHash(payTokenHash)
+                .orElseThrow(PaymentNotFoundException::new);
+
+        boolean changed = transaction.receiveCallback(reportedStatus, clock.instant());
+
+        return new CallbackResult(transaction.getMerchantOrderId(), transaction.getCallbackUrl(), changed);
     }
 
 }

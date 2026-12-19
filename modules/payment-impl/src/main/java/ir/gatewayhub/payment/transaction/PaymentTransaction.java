@@ -56,6 +56,13 @@ public class PaymentTransaction {
     @Version
     private long version;
 
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "callback_received_at")
+    private Instant callbackReceivedAt;
+
+    @Column(name = "provider_reported_status")
+    private String providerReportedStatus;
+
     public PaymentTransaction() {
 
     }
@@ -91,6 +98,26 @@ public class PaymentTransaction {
         return status;
     }
 
+    public Long getGatewayId() {
+        return gatewayId;
+    }
+
+    public String getMerchantOrderId() {
+        return merchantOrderId;
+    }
+
+    public String getCallbackUrl() {
+        return callbackUrl;
+    }
+
+    public Instant getCallbackReceivedAt() {
+        return callbackReceivedAt;
+    }
+
+    public String getProviderReportedStatus() {
+        return providerReportedStatus;
+    }
+
     public void startRouting(Instant now) {
         requireStatus(PaymentStatus.CREATED);
         if (now.isAfter(expiresAt)) {
@@ -107,6 +134,20 @@ public class PaymentTransaction {
     public void markFailed() {
         requireStatus(PaymentStatus.ROUTING);
         status = PaymentStatus.FAILED;
+    }
+
+    public boolean receiveCallback(String reportedStatus, Instant now) {
+        return switch (status) {
+            case REDIRECTED, EXPIRED -> {
+                status = PaymentStatus.PENDING_VERIFY;
+                callbackReceivedAt = now;
+                providerReportedStatus = reportedStatus;
+                yield true;
+            }
+            case PENDING_VERIFY , VERIFIED , FAILED , REVERSED -> false;
+            case CREATED, ROUTING ->
+                throw new InvalidPaymentStateException("callback is not expected in this state");
+        };
     }
 
 
