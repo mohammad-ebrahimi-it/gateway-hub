@@ -27,7 +27,7 @@ public class PaymentStateService {
 
     public record CallbackResult(String merchantOrderId, String callbackUrl, boolean changed) {}
 
-    public record VerifyContext(Long transactionId, PaymentStatus status, String merchantId,
+    public record VerifyContext(Long transactionId, PaymentStatus status, String merchantOrderId,
                                 BigDecimal amount, Currency currency, BigDecimal amountIrr,
                                 String providerCode, String providerRef) {}
 

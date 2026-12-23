@@ -145,7 +145,7 @@ public class VerifyApiTest {
         List<VerifyPaymentResponse> responses = new ArrayList<>();
 
         try {
-            List<Future<VerifyPaymentResponse>> futures = new ArrayList<>();
+            List<Future<VerificationResult>> futures = new ArrayList<>();
             for (int i = 0; i < threads; i++) {
                 futures.add(pool.submit(() -> {
                     start.await();
@@ -153,8 +153,8 @@ public class VerifyApiTest {
                 }));
             }
             start.countDown();
-            for (Future<VerifyPaymentResponse> future : futures) {
-                responses.add(future.get(10, TimeUnit.SECONDS));
+            for (Future<VerificationResult> future : futures) {
+                responses.add(VerifyPaymentResponse.from(future.get(10, TimeUnit.SECONDS)));
             }
         } finally {
             pool.shutdownNow();

@@ -1,38 +1,33 @@
 package ir.gatewayhub.payment.transaction.services;
 
 import ir.gatewayhub.payment.api.spi.PaymentProvider;
+import ir.gatewayhub.payment.api.spi.ProviderCode;
 import ir.gatewayhub.payment.api.spi.VerifyRequest;
 import ir.gatewayhub.payment.api.spi.VerifyResult;
-import ir.gatewayhub.payment.routing.web.dto.VerifyPaymentResponse;
+import ir.gatewayhub.payment.routing.Exceptions.UnknownProviderException;
+import ir.gatewayhub.payment.routing.ProviderRegistry;
 import ir.gatewayhub.payment.transaction.Exceptions.VerifyInconclusiveException;
 import ir.gatewayhub.payment.transaction.PayTokenGenerator;
 import ir.gatewayhub.payment.transaction.PaymentStateService;
 import ir.gatewayhub.payment.transaction.PaymentStatus;
+import ir.gatewayhub.payment.transaction.VerificationResult;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 public class VerifyService {
 
     private final PaymentStateService state;
     private final PayTokenGenerator tokens;
-    private final Map<String, PaymentProvider> providersByCode;
+    private final ProviderRegistry providers;
 
-    public VerifyService(PaymentStateService state, PayTokenGenerator tokens, List<PaymentProvider> providers) {
+    public VerifyService(PaymentStateService state, PayTokenGenerator tokens, ProviderRegistry providers) {
         this.state = state;
         this.tokens = tokens;
-        this.providersByCode = providers.stream()
-                .collect(Collectors.toUnmodifiableMap(
-                        provider -> provider.code().value(), Function.identity(), (first, second) -> first
-                ));
+        this.providers = providers;
     }
 
-    public VerifyPaymentResponse verify(String payToken, Long gatewayId) {
+    public VerificationResult verify(String payToken, Long gatewayId) {
         PaymentStateService.VerifyContext context = state.prepareVerify(tokens.hash(payToken), gatewayId);
 
         if (context.status() != PaymentStatus.PENDING_VERIFY) {
@@ -47,7 +42,7 @@ public class VerifyService {
     }
 
     private VerifyResult askProvider(PaymentStateService.VerifyContext context) {
-        PaymentProvider provider = providersByCode.get(context.providerCode());
+        PaymentProvider provider = findProvider(context.providerCode());
 
         if (provider == null) {
             throw new IllegalStateException("no provider registered for code " + context.providerCode());
@@ -70,10 +65,18 @@ public class VerifyService {
         }
     }
 
-    private static VerifyPaymentResponse response(PaymentStateService.VerifyContext context, PaymentStatus status,
-                                                  boolean alreadyProcessed) {
-        return new VerifyPaymentResponse(context.merchantId(), status, context.amount(),
+    private static VerificationResult response(PaymentStateService.VerifyContext context, PaymentStatus status,
+                                               boolean alreadyProcessed) {
+        return new VerificationResult(context.merchantOrderId(), status, context.amount(),
                 context.currency(), context.providerRef(), alreadyProcessed);
+    }
+
+    private PaymentProvider findProvider(String code) {
+        try {
+            return providers.get(new ProviderCode(code));
+        } catch (UnknownProviderException exception) {
+            throw new IllegalStateException("payment was routed to a provider that is not registered: " + code, exception);
+        }
     }
 
 

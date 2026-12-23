@@ -16,6 +16,6 @@ public class VerifyController {
     @PostMapping("/{payToken}/verify")
     public VerifyPaymentResponse verify(@PathVariable String payToken,
                                         @RequestHeader("X-Gateway-Id") Long gatewayId) {
-        return service.verify(payToken, gatewayId);
+        return VerifyPaymentResponse.from(service.verify(payToken, gatewayId));
     }
 }
