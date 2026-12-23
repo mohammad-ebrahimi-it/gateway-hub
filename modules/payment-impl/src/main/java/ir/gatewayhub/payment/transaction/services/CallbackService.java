@@ -1,7 +1,6 @@
 package ir.gatewayhub.payment.transaction.services;
 
 import ir.gatewayhub.payment.transaction.PayTokenGenerator;
-import ir.gatewayhub.payment.transaction.PaymentStateService;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriComponentsBuilder;

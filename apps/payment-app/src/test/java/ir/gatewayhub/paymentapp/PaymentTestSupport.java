@@ -67,6 +67,13 @@ public class PaymentTestSupport {
         return token;
     }
 
+    MvcTestResult verify(String token) {
+        return mvc.post()
+                .uri("/api/v1/payments/{token}/verify", token)
+                .header("X-Gateway-id", "1")
+                .exchange();
+    }
+
     PaymentTransaction find(String token) {
         return transactions.findByPayTokenHash(tokens.hash(token)).orElseThrow();
     }

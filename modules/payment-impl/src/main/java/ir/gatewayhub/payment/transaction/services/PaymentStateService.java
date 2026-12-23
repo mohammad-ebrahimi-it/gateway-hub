@@ -1,9 +1,11 @@
-package ir.gatewayhub.payment.transaction;
+package ir.gatewayhub.payment.transaction.services;
 
 import ir.gatewayhub.payment.api.spi.PaymentProvider;
 import ir.gatewayhub.payment.api.spi.TokenResult;
+import ir.gatewayhub.payment.transaction.*;
 import ir.gatewayhub.payment.transaction.Exceptions.InvalidPaymentStateException;
 import ir.gatewayhub.payment.transaction.Exceptions.PaymentNotFoundException;
+import org.apache.commons.logging.Log;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,11 +17,13 @@ import java.util.Objects;
 public class PaymentStateService {
     private final PaymentTransactionRepository transactions;
     private final PaymentAttemptRepository attempts;
+    private final PaymentEventRepository events;
     private final Clock clock;
 
-    public PaymentStateService(PaymentTransactionRepository transactions, PaymentAttemptRepository attempts, Clock clock) {
+    public PaymentStateService(PaymentTransactionRepository transactions, PaymentAttemptRepository attempts, PaymentEventRepository events, Clock clock) {
         this.transactions = transactions;
         this.attempts = attempts;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -34,15 +38,26 @@ public class PaymentStateService {
     public record VerifyOutcome(PaymentStatus status, boolean changed){}
 
     @Transactional
+    public void create(PaymentTransaction transaction) {
+        transactions.save(transaction);
+
+        addEvent(transaction.getId(), null, PaymentEventType.PAYMENT_CREATED,
+                null, transaction.getStatus(), null);
+    }
+    @Transactional
     public Started begin(String payTokenHash, PaymentProvider provider) {
         PaymentTransaction tx = transactions.findByPayTokenHash(payTokenHash)
                 .orElseThrow(PaymentNotFoundException::new);
 
+        PaymentStatus before = tx.getStatus();
         tx.startRouting(clock.instant());
 
         var attempt = attempts.save(PaymentAttempt.start(
                 tx.getId(), 1, provider.code().value(), clock.instant()
         ));
+
+        addEvent(tx.getId(), attempt.getId(), PaymentEventType.ROUTING_STARTED,
+                before, tx.getStatus(), null);
 
         return new Started(tx.getId(), attempt.getId(), tx.getAmountIrr());
     }
@@ -54,7 +69,11 @@ public class PaymentStateService {
         PaymentAttempt attempt = attempts.findById(attemptId).orElseThrow();
         attempt.succeed(result.providerRef(), clock.instant());
 
+        PaymentStatus before = tx.getStatus();
         tx.makeRedirected();
+
+        addEvent(transactionId, attemptId, PaymentEventType.REDIRECTED_TO_PROVIDER,
+                before, tx.getStatus(), null);
     }
 
     @Transactional
@@ -62,7 +81,12 @@ public class PaymentStateService {
         PaymentTransaction tx = transactions.findById(transactionId).orElseThrow();
         PaymentAttempt attempt = attempts.findById(attemptId).orElseThrow();
         attempt.fail(failureType, clock.instant());
+
+        PaymentStatus before = tx.getStatus();
         tx.markFailed();
+
+        addEvent(transactionId, attemptId, PaymentEventType.ROUTING_FAILED,
+                before, tx.getStatus(), failureType);
     }
 
     @Transactional
@@ -70,7 +94,13 @@ public class PaymentStateService {
         PaymentTransaction transaction = transactions.findByPayTokenHash(payTokenHash)
                 .orElseThrow(PaymentNotFoundException::new);
 
+        PaymentStatus before = transaction.getStatus();
         boolean changed = transaction.receiveCallback(reportedStatus, clock.instant());
+
+        if (changed) {
+            addEvent(transaction.getId(), null, PaymentEventType.CALLBACK_RECEIVED,
+                    before, transaction.getStatus(), reportedStatus);
+        }
 
         return new CallbackResult(transaction.getMerchantOrderId(), transaction.getCallbackUrl(), changed);
     }
@@ -106,8 +136,24 @@ public class PaymentStateService {
     public VerifyOutcome completeVerify(Long transactionId, boolean confirmed) {
         PaymentTransaction transaction = transactions.findById(transactionId).orElseThrow();
 
+        PaymentStatus before = transaction.getStatus();
         boolean changed = confirmed ? transaction.markVerified() : transaction.markVerificationRejected();
 
+        if (changed) {
+            addEvent(transactionId, null,
+                    confirmed ? PaymentEventType.VERIFY_CONFIRMED : PaymentEventType.VERIFY_REJECTED,
+                    before, transaction.getStatus(), null);
+        }
         return new VerifyOutcome(transaction.getStatus(), changed);
+    }
+
+    @Transactional
+    public void recordVerifyInconclusive(Long transactionId, PaymentStatus status, String failureType) {
+        addEvent(transactionId, null, PaymentEventType.VERIFY_INCONCLUSIVE, status, status, failureType);
+    }
+
+    private void addEvent(Long transactionId, Long attemptId, PaymentEventType eventType,
+                          PaymentStatus from, PaymentStatus to, String detail) {
+        events.save(PaymentEvent.of(transactionId,attemptId,eventType,from, to, detail, clock.instant()));
     }
 }

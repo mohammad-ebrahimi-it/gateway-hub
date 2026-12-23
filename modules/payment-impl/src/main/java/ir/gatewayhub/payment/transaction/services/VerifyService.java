@@ -8,7 +8,6 @@ import ir.gatewayhub.payment.routing.Exceptions.UnknownProviderException;
 import ir.gatewayhub.payment.routing.ProviderRegistry;
 import ir.gatewayhub.payment.transaction.Exceptions.VerifyInconclusiveException;
 import ir.gatewayhub.payment.transaction.PayTokenGenerator;
-import ir.gatewayhub.payment.transaction.PaymentStateService;
 import ir.gatewayhub.payment.transaction.PaymentStatus;
 import ir.gatewayhub.payment.transaction.VerificationResult;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -53,6 +52,8 @@ public class VerifyService {
                     String.valueOf(context.transactionId()), context.providerRef(), context.amountIrr()
             ));
         } catch (RuntimeException exception) {
+            state.recordVerifyInconclusive(context.transactionId(), context.status(),
+                    exception.getClass().getSimpleName());
             throw new VerifyInconclusiveException(exception);
         }
     }

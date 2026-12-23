@@ -47,7 +47,7 @@ public class PaymentService {
                 tokens.hash(token), callbackUrl, clock.instant());
 
         try {
-            repository.saveAndFlush(paymentTransaction);
+            state.create(paymentTransaction);
         } catch (DataIntegrityViolationException e) {
             if (repository.findByGatewayIdAndMerchantOrderId(gatewayId, orderId).isPresent()) {
                 throw new DuplicateOrderException(orderId);

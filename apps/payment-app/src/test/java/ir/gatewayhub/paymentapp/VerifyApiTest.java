@@ -43,6 +43,9 @@ public class VerifyApiTest {
     @Autowired
     List<PaymentProvider> providers;
 
+    @Autowired
+    PaymentEventRepository events;
+
     PaymentTestSupport payment;
 
     @BeforeEach
@@ -104,6 +107,10 @@ public class VerifyApiTest {
 
         assertThat(retry).hasStatus(200);
         assertThat(retry).bodyJson().extractingPath("$.status").isEqualTo("VERIFIED");
+
+        assertThat(events.findByTransactionIdOrderByIdAsc(payment.find(token).getId()))
+                .extracting(PaymentEvent::getEventType)
+                .containsSubsequence(PaymentEventType.VERIFY_INCONCLUSIVE, PaymentEventType.VERIFY_CONFIRMED);
     }
 
     @Test

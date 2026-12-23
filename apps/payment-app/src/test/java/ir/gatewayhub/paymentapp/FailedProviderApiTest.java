@@ -35,6 +35,9 @@ public class FailedProviderApiTest {
     @Autowired
     PayTokenGenerator tokens;
 
+    @Autowired
+    PaymentEventRepository events;
+
     @Test
     void should_expected_error() throws UnsupportedEncodingException {
 
@@ -58,6 +61,13 @@ public class FailedProviderApiTest {
 
         var failedTransaction = transactions.findByPayTokenHash(tokens.hash(token)).orElseThrow();
         assertThat(failedTransaction.getStatus()).isEqualTo(PaymentStatus.FAILED);
+
+        var timeline = events.findByTransactionIdOrderByIdAsc(transaction.getId());
+
+        assertThat(timeline).extracting(PaymentEvent::getEventType)
+                .containsExactly(PaymentEventType.PAYMENT_CREATED, PaymentEventType.ROUTING_STARTED,
+                        PaymentEventType.ROUTING_FAILED);
+        assertThat(timeline.getLast().getDetail()).isEqualTo("IllegalStateException");
     }
 
     private MvcTestResult post(String body) {
