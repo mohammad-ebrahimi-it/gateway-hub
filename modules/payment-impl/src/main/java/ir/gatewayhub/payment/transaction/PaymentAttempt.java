@@ -79,4 +79,8 @@ public class PaymentAttempt {
     public Long getId() {
         return id;
     }
+
+    public String getProviderCode() {
+        return providerCode;
+    }
 }

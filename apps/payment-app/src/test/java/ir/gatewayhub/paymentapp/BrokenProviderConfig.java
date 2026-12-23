@@ -1,9 +1,6 @@
 package ir.gatewayhub.paymentapp;
 
-import ir.gatewayhub.payment.api.spi.PaymentProvider;
-import ir.gatewayhub.payment.api.spi.ProviderCode;
-import ir.gatewayhub.payment.api.spi.TokenRequest;
-import ir.gatewayhub.payment.api.spi.TokenResult;
+import ir.gatewayhub.payment.api.spi.*;
 import ir.gatewayhub.payment.routing.ProviderRegistry;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +20,10 @@ public class BrokenProviderConfig {
 
             public TokenResult requestToken(TokenRequest request) {
                 throw new IllegalStateException("down");
+            }
+
+            public VerifyResult verify(VerifyRequest request) {
+                throw new IllegalStateException("broken provider");
             }
         };
 

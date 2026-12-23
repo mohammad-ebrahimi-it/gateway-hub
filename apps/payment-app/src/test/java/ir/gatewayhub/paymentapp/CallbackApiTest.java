@@ -6,6 +6,7 @@ import ir.gatewayhub.payment.transaction.PaymentStatus;
 import ir.gatewayhub.payment.transaction.PaymentTransaction;
 import ir.gatewayhub.payment.transaction.PaymentTransactionRepository;
 import ir.gatewayhub.payment.transaction.services.CallbackService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -44,10 +45,17 @@ class CallbackApiTest {
     @Autowired PayTokenGenerator tokens;
     @Autowired CallbackService callbackService;
 
+    PaymentTestSupport payment;
+
+    @BeforeEach
+    void setUp() {
+        this.payment = new PaymentTestSupport(mvc, tokens, transactions);
+    }
+
     @Test
     void first_callback_moves_to_pending_verify_and_redirects_to_merchant() throws Exception {
         String orderId = UUID.randomUUID().toString();
-        String token = redirectedPayment(orderId);
+        String token = payment.redirectedPayment(orderId);
 
         MvcTestResult result = mvc.get().uri("/callback/{token}?status={s}", token, "OK").exchange();
 
@@ -57,7 +65,7 @@ class CallbackApiTest {
                 .contains("payToken=" + token)
                 .contains("orderId=" + orderId);
 
-        PaymentTransaction tx = find(token);
+        PaymentTransaction tx = payment.find(token);
         assertThat(tx.getStatus()).isEqualTo(PaymentStatus.PENDING_VERIFY);
         assertThat(tx.getProviderReportedStatus()).isEqualTo("OK");
         assertThat(tx.getCallbackReceivedAt()).isNotNull();
@@ -65,7 +73,7 @@ class CallbackApiTest {
 
     @Test
     void repeated_callback_redirects_again_without_changing_anything() throws Exception {
-        String token = redirectedPayment(UUID.randomUUID().toString());
+        String token = payment.redirectedPayment(UUID.randomUUID().toString());
 
         MvcTestResult first = mvc.get().uri("/callback/{token}?status=OK", token).exchange();
         MvcTestResult second = mvc.get().uri("/callback/{token}?status=NOK", token).exchange();
@@ -73,13 +81,13 @@ class CallbackApiTest {
         assertThat(second).hasStatus(303);
         assertThat(second.getResponse().getHeader("Location"))
                 .isEqualTo(first.getResponse().getHeader("Location"));
-        assertThat(find(token).getProviderReportedStatus()).isEqualTo("OK");
+        assertThat(payment.find(token).getProviderReportedStatus()).isEqualTo("OK");
     }
 
     @Test
     void order_id_cannot_inject_extra_query_parameters() throws Exception {
         String suffix = UUID.randomUUID().toString();
-        String token = redirectedPayment("A&B 1" + suffix);
+        String token = payment.redirectedPayment("A&B 1" + suffix);
 
         MvcTestResult result = mvc.get().uri("/callback/{token}", token).exchange();
 
@@ -96,20 +104,20 @@ class CallbackApiTest {
 
     @Test
     void callback_before_user_was_redirected_is_rejected() throws Exception {
-        String token = createPayment(UUID.randomUUID().toString());
+        String token = payment.createPayment(UUID.randomUUID().toString());
 
         MvcTestResult result = mvc.get().uri("/callback/{token}", token).exchange();
 
         assertThat(result).hasStatus(409);
         assertThat(result).bodyJson().extractingPath("$.code").isEqualTo("INVALID_PAYMENT_STATE");
-        assertThat(find(token).getStatus()).isEqualTo(PaymentStatus.CREATED);
+        assertThat(payment.find(token).getStatus()).isEqualTo(PaymentStatus.CREATED);
     }
 
     @Test
     void stale_copy_cannot_overwrite_newer_state() throws Exception {
-        String token = redirectedPayment(UUID.randomUUID().toString());
-        PaymentTransaction copyA = find(token);
-        PaymentTransaction copyB = find(token);
+        String token = payment.redirectedPayment(UUID.randomUUID().toString());
+        PaymentTransaction copyA = payment.find(token);
+        PaymentTransaction copyB = payment.find(token);
 
         copyA.receiveCallback("OK", T);
         transactions.saveAndFlush(copyA);
@@ -121,7 +129,7 @@ class CallbackApiTest {
 
     @Test
     void concurrent_callbacks_end_in_one_state_without_errors() throws Exception {
-        String token = redirectedPayment(UUID.randomUUID().toString());
+        String token = payment.redirectedPayment(UUID.randomUUID().toString());
         int threads = 4;
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         CountDownLatch start = new CountDownLatch(1);
@@ -143,30 +151,6 @@ class CallbackApiTest {
         }
 
         assertThat(locations).hasSize(1);
-        assertThat(find(token).getStatus()).isEqualTo(PaymentStatus.PENDING_VERIFY);
-    }
-
-    private String createPayment(String orderId) throws Exception {
-        MvcTestResult created = mvc.post()
-                .uri("/api/v1/payments")
-                .header("X-Gateway-Id", "1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"orderId":"%s","amount":50000,"currency":"IRT",
-                         "callbackUrl":"https://shop.test/callback"}
-                        """.formatted(orderId))
-                .exchange();
-        assertThat(created).hasStatus(201);
-        return JsonPath.read(created.getResponse().getContentAsString(), "$.payToken");
-    }
-
-    private String redirectedPayment(String orderId) throws Exception {
-        String token = createPayment(orderId);
-        assertThat(mvc.get().uri("/pay/{token}", token).exchange()).hasStatus(302);
-        return token;
-    }
-
-    private PaymentTransaction find(String token) {
-        return transactions.findByPayTokenHash(tokens.hash(token)).orElseThrow();
+        assertThat(payment.find(token).getStatus()).isEqualTo(PaymentStatus.PENDING_VERIFY);
     }
 }

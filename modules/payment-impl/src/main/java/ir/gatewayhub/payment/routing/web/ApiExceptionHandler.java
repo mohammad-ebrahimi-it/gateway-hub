@@ -1,10 +1,7 @@
 package ir.gatewayhub.payment.routing.web;
 
 import ir.gatewayhub.payment.routing.Exceptions.UnknownProviderException;
-import ir.gatewayhub.payment.transaction.Exceptions.DuplicateOrderException;
-import ir.gatewayhub.payment.transaction.Exceptions.InvalidPaymentStateException;
-import ir.gatewayhub.payment.transaction.Exceptions.PaymentNotFoundException;
-import ir.gatewayhub.payment.transaction.Exceptions.ProviderUnavailableException;
+import ir.gatewayhub.payment.transaction.Exceptions.*;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -69,6 +66,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ProviderUnavailableException.class)
     ProblemDetail handleProviderDown(ProviderUnavailableException exception) {
         return problem(HttpStatus.BAD_GATEWAY, "PROVIDER_UNAVAILABLE", exception.getMessage());
+    }
+
+    @ExceptionHandler(VerifyInconclusiveException.class)
+    ProblemDetail handleVerifyInconclusive(VerifyInconclusiveException exception) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "VERIFY_INCONCLUSIVE", exception.getMessage());
     }
 
     private ProblemDetail problem(HttpStatus status, String code, String detail) {

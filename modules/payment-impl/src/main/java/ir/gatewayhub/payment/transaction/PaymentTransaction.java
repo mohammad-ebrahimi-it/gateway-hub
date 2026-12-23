@@ -118,6 +118,14 @@ public class PaymentTransaction {
         return providerReportedStatus;
     }
 
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public Currency getCurrency() {
+        return currency;
+    }
+
     public void startRouting(Instant now) {
         requireStatus(PaymentStatus.CREATED);
         if (now.isAfter(expiresAt)) {
@@ -155,5 +163,33 @@ public class PaymentTransaction {
         if (status != expected) {
             throw new InvalidPaymentStateException("payment is " + status + ", expected " + expected);
         }
+    }
+
+    public boolean isReadyForVerify() {
+        return switch (status) {
+            case PENDING_VERIFY, VERIFIED, FAILED, REVERSED -> true;
+            case CREATED, ROUTING, REDIRECTED, EXPIRED -> false;
+        };
+    }
+
+    public boolean markVerified() {
+        if (status == PaymentStatus.VERIFIED) {
+            return false;
+        }
+
+        requireStatus(PaymentStatus.PENDING_VERIFY);
+        status = PaymentStatus.VERIFIED;
+
+        return true;
+    }
+    public boolean markVerificationRejected() {
+        if (status == PaymentStatus.FAILED) {
+            return false;
+        }
+
+        requireStatus(PaymentStatus.PENDING_VERIFY);
+        status = PaymentStatus.FAILED;
+
+        return true;
     }
 }
