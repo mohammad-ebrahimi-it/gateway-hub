@@ -60,7 +60,7 @@ public class InboundHttpLogFilter extends OncePerRequestFilter {
         Long transactionId = findTransactionId(matcher.group(1));
         String callId = UUID.randomUUID().toString();
         recorder.recordInbound(transactionId, operation, callId, HttpLog.Phase.REQUEST,
-                null, describe(request));
+                null, describe(request), null);
 
         Instant startedAt = clock.instant();
         HttpLog.Phase phase = HttpLog.Phase.ERROR;
@@ -73,7 +73,7 @@ public class InboundHttpLogFilter extends OncePerRequestFilter {
                     ? "status=" + response.getStatus()
                     : "unhandled exception";
             recorder.recordInbound(transactionId, operation, callId, phase,
-                    Duration.between(startedAt, clock.instant()).toMillis(), body);
+                    Duration.between(startedAt, clock.instant()).toMillis(), body, response.getStatus());
         }
 
     }

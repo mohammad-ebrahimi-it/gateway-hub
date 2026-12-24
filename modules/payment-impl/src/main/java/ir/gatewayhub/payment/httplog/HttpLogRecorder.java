@@ -46,9 +46,9 @@ public class HttpLogRecorder {
     }
 
     public void recordInbound(Long transactionId, String operation, String callId,
-                              HttpLog.Phase phase, Long durationMs, String body) {
+                              HttpLog.Phase phase, Long durationMs, String body, Integer httpStatus) {
         try {
-            writer.write(HttpLog.inbound(transactionId, operation, callId, phase, durationMs,
+            writer.write(HttpLog.inbound(transactionId, operation, callId, phase, httpStatus, durationMs,
                     truncate(SensitiveDataMasker.mask(body)), clock.instant()));
         } catch (RuntimeException exception) {
             log.error("could not write http_log, callId={}, phase={}", callId, phase, exception);

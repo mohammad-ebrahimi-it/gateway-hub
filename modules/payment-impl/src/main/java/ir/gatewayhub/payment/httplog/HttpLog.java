@@ -55,6 +55,9 @@ public class HttpLog {
     @Column(name = "created_at")
     private Instant createdAt;
 
+    @Column(name = "http_status")
+    private Integer httpStatus;
+
     protected HttpLog() {
     }
 
@@ -77,6 +80,7 @@ public class HttpLog {
     }
 
     public static HttpLog inbound(Long transactionId, String operation, String callId, Phase phase,
+                                  Integer httpStatus,
                                   Long durationMs, String body, Instant now) {
         HttpLog log = new HttpLog();
         log.transactionId = transactionId;
@@ -87,6 +91,7 @@ public class HttpLog {
         log.durationMs = durationMs;
         log.body = body;
         log.createdAt = now;
+        log.httpStatus = httpStatus;
 
         return log;
     }
