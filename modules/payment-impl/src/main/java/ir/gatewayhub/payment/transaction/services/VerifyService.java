@@ -4,6 +4,8 @@ import ir.gatewayhub.payment.api.spi.PaymentProvider;
 import ir.gatewayhub.payment.api.spi.ProviderCode;
 import ir.gatewayhub.payment.api.spi.VerifyRequest;
 import ir.gatewayhub.payment.api.spi.VerifyResult;
+import ir.gatewayhub.payment.httplog.HttpLogRecorder;
+import ir.gatewayhub.payment.httplog.ProviderCall;
 import ir.gatewayhub.payment.routing.Exceptions.UnknownProviderException;
 import ir.gatewayhub.payment.routing.ProviderRegistry;
 import ir.gatewayhub.payment.transaction.Exceptions.VerifyInconclusiveException;
@@ -19,11 +21,13 @@ public class VerifyService {
     private final PaymentStateService state;
     private final PayTokenGenerator tokens;
     private final ProviderRegistry providers;
+    private final HttpLogRecorder httpLog;
 
-    public VerifyService(PaymentStateService state, PayTokenGenerator tokens, ProviderRegistry providers) {
+    public VerifyService(PaymentStateService state, PayTokenGenerator tokens, ProviderRegistry providers, HttpLogRecorder httpLog) {
         this.state = state;
         this.tokens = tokens;
         this.providers = providers;
+        this.httpLog = httpLog;
     }
 
     public VerificationResult verify(String payToken, Long gatewayId) {
@@ -48,9 +52,14 @@ public class VerifyService {
         }
 
         try {
-            return provider.verify(new VerifyRequest(
-                    String.valueOf(context.transactionId()), context.providerRef(), context.amountIrr()
-            ));
+            return httpLog.record(new ProviderCall(
+                            context.transactionId(), null, context.providerCode(), "VERIFY"),
+                    "providerRef=" + context.providerRef() + ", amountIrr=" + context.amountIrr(),
+                    () -> provider.verify(new VerifyRequest(
+                            String.valueOf(context.transactionId()), context.providerRef(), context.amountIrr())),
+                    response -> "outcome=" + response.outcome());
+
+
         } catch (RuntimeException exception) {
             state.recordVerifyInconclusive(context.transactionId(), context.status(),
                     exception.getClass().getSimpleName());

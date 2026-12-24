@@ -51,6 +51,7 @@ public class PaymentStateService {
 
         PaymentStatus before = tx.getStatus();
         tx.startRouting(clock.instant());
+        transactions.saveAndFlush(tx);
 
         var attempt = attempts.save(PaymentAttempt.start(
                 tx.getId(), 1, provider.code().value(), clock.instant()
