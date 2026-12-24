@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Instant;
 
@@ -11,6 +13,8 @@ import java.time.Instant;
 @Immutable
 @Table(name = "http_log")
 public class HttpLog {
+
+    private static final Logger log = LoggerFactory.getLogger(HttpLog.class);
 
     public enum Direction {OUTBOUND, INBOUND}
 
@@ -64,6 +68,21 @@ public class HttpLog {
         log.operation = call.operation();
         log.callId = callId;
         log.direction = Direction.OUTBOUND;
+        log.phase = phase;
+        log.durationMs = durationMs;
+        log.body = body;
+        log.createdAt = now;
+
+        return log;
+    }
+
+    public static HttpLog inbound(Long transactionId, String operation, String callId, Phase phase,
+                                  Long durationMs, String body, Instant now) {
+        HttpLog log = new HttpLog();
+        log.transactionId = transactionId;
+        log.operation = operation;
+        log.callId = callId;
+        log.direction = Direction.INBOUND;
         log.phase = phase;
         log.durationMs = durationMs;
         log.body = body;

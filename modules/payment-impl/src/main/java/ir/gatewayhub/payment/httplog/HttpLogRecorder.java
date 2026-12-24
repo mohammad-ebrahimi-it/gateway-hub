@@ -45,6 +45,16 @@ public class HttpLogRecorder {
         return result;
     }
 
+    public void recordInbound(Long transactionId, String operation, String callId,
+                              HttpLog.Phase phase, Long durationMs, String body) {
+        try {
+            writer.write(HttpLog.inbound(transactionId, operation, callId, phase, durationMs,
+                    truncate(SensitiveDataMasker.mask(body)), clock.instant()));
+        } catch (RuntimeException exception) {
+            log.error("could not write http_log, callId={}, phase={}", callId, phase, exception);
+        }
+    }
+
     private long elapsed(Instant startAt) {
         return Duration.between(startAt, clock.instant()).toMillis();
     }
