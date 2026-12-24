@@ -68,6 +68,10 @@ public class PaymentAttempt {
         this.durationMs = Duration.between(createdAt, now).toMillis();
     }
 
+    public Long getTransactionId() {
+        return transactionId;
+    }
+
     public AttemptStatus getStatus() {
         return status;
     }

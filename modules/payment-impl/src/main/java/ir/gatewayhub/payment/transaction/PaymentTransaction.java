@@ -63,6 +63,10 @@ public class PaymentTransaction {
     @Column(name = "provider_reported_status")
     private String providerReportedStatus;
 
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "redirected_at")
+    private Instant redirectedAt;
+
     public PaymentTransaction() {
 
     }
@@ -134,9 +138,10 @@ public class PaymentTransaction {
         status = PaymentStatus.ROUTING;
     }
 
-    public void makeRedirected() {
+    public void makeRedirected(Instant now) {
         requireStatus(PaymentStatus.ROUTING);
         status = PaymentStatus.REDIRECTED;
+        redirectedAt = now;
     }
 
     public void markFailed() {
@@ -146,11 +151,16 @@ public class PaymentTransaction {
 
     public boolean receiveCallback(String reportedStatus, Instant now) {
         return switch (status) {
-            case REDIRECTED, EXPIRED -> {
-                status = PaymentStatus.PENDING_VERIFY;
-                callbackReceivedAt = now;
-                providerReportedStatus = reportedStatus;
-                yield true;
+            case REDIRECTED -> acceptCallback(reportedStatus, now);
+            case EXPIRED -> {
+                if (callbackReceivedAt != null) {
+                    yield false;
+                }
+                 if (redirectedAt == null) {
+                     throw new InvalidPaymentStateException("callback is not expected in this state");
+                 }
+
+                 yield acceptCallback(reportedStatus, now);
             }
             case PENDING_VERIFY , VERIFIED , FAILED , REVERSED -> false;
             case CREATED, ROUTING ->
@@ -177,19 +187,55 @@ public class PaymentTransaction {
             return false;
         }
 
+        requireAwaitingVerifyResult();
         requireStatus(PaymentStatus.PENDING_VERIFY);
         status = PaymentStatus.VERIFIED;
 
         return true;
     }
+
+
+
     public boolean markVerificationRejected() {
         if (status == PaymentStatus.FAILED) {
             return false;
         }
 
+        requireAwaitingVerifyResult();
         requireStatus(PaymentStatus.PENDING_VERIFY);
         status = PaymentStatus.FAILED;
 
         return true;
+    }
+
+
+    public boolean expire(Instant now, Duration verifyWindow) {
+        boolean due = switch (status) {
+            case CREATED, REDIRECTED -> now.isAfter(expiresAt);
+            case PENDING_VERIFY -> now.isAfter(callbackReceivedAt.plus(verifyWindow));
+            case ROUTING, VERIFIED, FAILED, REVERSED, EXPIRED -> false;
+        };
+
+        if (due) {
+            status = PaymentStatus.EXPIRED;
+        }
+
+        return due;
+    }
+
+    private boolean acceptCallback(String reportedStatus, Instant now) {
+        status = PaymentStatus.PENDING_VERIFY;
+        callbackReceivedAt = now;
+        providerReportedStatus = reportedStatus;
+
+        return true;
+    }
+
+    private void requireAwaitingVerifyResult() {
+        boolean expiredDuringVerify = status == PaymentStatus.EXPIRED && callbackReceivedAt != null;
+
+        if (!expiredDuringVerify) {
+            requireStatus(PaymentStatus.PENDING_VERIFY);
+        }
     }
 }

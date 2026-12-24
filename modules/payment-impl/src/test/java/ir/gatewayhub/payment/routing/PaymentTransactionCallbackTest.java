@@ -66,7 +66,7 @@ public class PaymentTransactionCallbackTest {
         PaymentTransaction transaction = created();
 
         transaction.startRouting(NOW);
-        transaction.makeRedirected();
+        transaction.makeRedirected(NOW);
 
         return transaction;
     }

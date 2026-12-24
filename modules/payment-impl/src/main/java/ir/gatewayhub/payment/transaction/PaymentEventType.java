@@ -9,4 +9,5 @@ public enum PaymentEventType {
     VERIFY_CONFIRMED,
     VERIFY_REJECTED,
     VERIFY_INCONCLUSIVE,
+    PAYMENT_EXPIRED,
 }

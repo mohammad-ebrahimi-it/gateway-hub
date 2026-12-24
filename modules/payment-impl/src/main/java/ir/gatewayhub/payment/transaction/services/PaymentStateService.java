@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Objects;
 
 @Service
@@ -71,7 +72,7 @@ public class PaymentStateService {
         attempt.succeed(result.providerRef(), clock.instant());
 
         PaymentStatus before = tx.getStatus();
-        tx.makeRedirected();
+        tx.makeRedirected(clock.instant());
 
         addEvent(transactionId, attemptId, PaymentEventType.REDIRECTED_TO_PROVIDER,
                 before, tx.getStatus(), null);
@@ -156,5 +157,33 @@ public class PaymentStateService {
     private void addEvent(Long transactionId, Long attemptId, PaymentEventType eventType,
                           PaymentStatus from, PaymentStatus to, String detail) {
         events.save(PaymentEvent.of(transactionId,attemptId,eventType,from, to, detail, clock.instant()));
+    }
+
+    @Transactional
+    public boolean expire(Long transactionId, Duration verifyWindow) {
+        PaymentTransaction transaction = transactions.findById(transactionId).orElseThrow();
+
+        PaymentStatus before = transaction.getStatus();
+
+        if (!transaction.expire(clock.instant(), verifyWindow)) {
+            return false;
+        }
+
+        addEvent(transactionId, null, PaymentEventType.PAYMENT_EXPIRED,
+                before, transaction.getStatus(), null);
+        return true;
+    }
+
+    @Transactional
+    public boolean recoverStuckRouting(Long transactionId, Long attemptId) {
+        PaymentAttempt attempt = attempts.findById(attemptId).orElseThrow();
+
+        if (attempt.getStatus() != AttemptStatus.STARTED) {
+            return false;
+        }
+
+        fail(transactionId, attemptId, "CRASH_RECOVERY");
+
+        return true;
     }
 }

@@ -48,7 +48,7 @@ public class PaymentTransactionVerifyTest {
         assertThat(transaction.isReadyForVerify()).isFalse();
         
         transaction.startRouting(NOW);
-        transaction.makeRedirected();
+        transaction.makeRedirected(NOW);
         assertThat(transaction.isReadyForVerify()).isFalse();
         assertThatThrownBy(transaction::markVerified).isInstanceOf(InvalidPaymentStateException.class);
     }
@@ -66,7 +66,7 @@ public class PaymentTransactionVerifyTest {
     public static PaymentTransaction pendingVerify() {
         PaymentTransaction transaction = create();
         transaction.startRouting(NOW);
-        transaction.makeRedirected();
+        transaction.makeRedirected(NOW);
         transaction.receiveCallback("OK", NOW);
 
         return transaction;
