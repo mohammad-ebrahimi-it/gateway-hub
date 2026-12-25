@@ -188,7 +188,6 @@ public class PaymentTransaction {
         }
 
         requireAwaitingVerifyResult();
-        requireStatus(PaymentStatus.PENDING_VERIFY);
         status = PaymentStatus.VERIFIED;
 
         return true;
@@ -202,7 +201,6 @@ public class PaymentTransaction {
         }
 
         requireAwaitingVerifyResult();
-        requireStatus(PaymentStatus.PENDING_VERIFY);
         status = PaymentStatus.FAILED;
 
         return true;

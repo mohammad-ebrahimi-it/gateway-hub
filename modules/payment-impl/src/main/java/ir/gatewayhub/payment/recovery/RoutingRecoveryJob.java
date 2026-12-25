@@ -38,7 +38,7 @@ public class RoutingRecoveryJob {
 
     @Scheduled(fixedDelayString = "${payment.recovery.delay:1m}")
     @SchedulerLock(name = "routingRecovery", lockAtMostFor = "5m", lockAtLeastFor = "10s")
-    private void recoveryStuckPayments() {
+    public void recoveryStuckPayments() {
         LockAssert.assertLocked();
 
         List<PaymentAttempt> stuck = attempts.findTop100ByStatusAndCreatedAtBefore(
