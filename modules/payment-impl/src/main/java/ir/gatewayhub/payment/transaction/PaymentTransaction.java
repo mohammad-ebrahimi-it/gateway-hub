@@ -68,7 +68,7 @@ public class PaymentTransaction {
     private Instant redirectedAt;
 
     @Column(name = "inquiry_count")
-    private Integer inquiryCount;
+    private int inquiryCount;
 
     @JdbcTypeCode(SqlTypes.TIMESTAMP)
     @Column(name = "next_inquiry_at")
@@ -137,7 +137,7 @@ public class PaymentTransaction {
         return currency;
     }
 
-    public Integer getInquiryCount() {
+    public int getInquiryCount() {
         return inquiryCount;
     }
 

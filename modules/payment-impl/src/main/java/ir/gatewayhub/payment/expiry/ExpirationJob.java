@@ -65,9 +65,10 @@ public class ExpirationJob {
                 log.warn("could not expire transaction {}", transaction.getId(), exception);
             }
 
-            if (expiredCount > 0) {
-                log.info("expired {} payments", expiredCount);
-            }
+        }
+
+        if (expiredCount > 0) {
+            log.info("expired {} payments", expiredCount);
         }
     }
 }
