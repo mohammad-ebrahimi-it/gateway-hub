@@ -67,6 +67,13 @@ public class PaymentTransaction {
     @Column(name = "redirected_at")
     private Instant redirectedAt;
 
+    @Column(name = "inquiry_count")
+    private Integer inquiryCount;
+
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "next_inquiry_at")
+    private Instant nextInquiryAt;
+
     public PaymentTransaction() {
 
     }
@@ -130,6 +137,14 @@ public class PaymentTransaction {
         return currency;
     }
 
+    public Integer getInquiryCount() {
+        return inquiryCount;
+    }
+
+    public Instant getNextInquiryAt() {
+        return nextInquiryAt;
+    }
+
     public void startRouting(Instant now) {
         requireStatus(PaymentStatus.CREATED);
         if (now.isAfter(expiresAt)) {
@@ -189,11 +204,32 @@ public class PaymentTransaction {
 
         requireAwaitingVerifyResult();
         status = PaymentStatus.VERIFIED;
+        nextInquiryAt = null;
 
         return true;
     }
 
+    public boolean recordInquiryFailure(Instant now) {
+        if (status != PaymentStatus.PENDING_VERIFY) {
+            return false;
+        }
 
+        inquiryCount++;
+
+        if (inquiryCount >= 4) {
+            nextInquiryAt = null;
+            return false;
+        }
+
+        Duration delay = switch (inquiryCount) {
+            case 1 -> Duration.ofMinutes(2);
+            case 2 -> Duration.ofMinutes(4);
+            default -> Duration.ofMinutes(8);
+        };
+
+        nextInquiryAt = now.plus(delay);
+        return true;
+    }
 
     public boolean markVerificationRejected() {
         if (status == PaymentStatus.FAILED) {
@@ -202,6 +238,7 @@ public class PaymentTransaction {
 
         requireAwaitingVerifyResult();
         status = PaymentStatus.FAILED;
+        nextInquiryAt = null;
 
         return true;
     }
@@ -216,6 +253,7 @@ public class PaymentTransaction {
 
         if (due) {
             status = PaymentStatus.EXPIRED;
+            nextInquiryAt = null;
         }
 
         return due;
@@ -225,6 +263,8 @@ public class PaymentTransaction {
         status = PaymentStatus.PENDING_VERIFY;
         callbackReceivedAt = now;
         providerReportedStatus = reportedStatus;
+        nextInquiryAt = now.plus(Duration.ofMinutes(1));
+        inquiryCount = 0;
 
         return true;
     }
