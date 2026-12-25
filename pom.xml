@@ -19,6 +19,9 @@
         <module>modules/payment-impl</module>
         <module>modules/adapters/provider-mock</module>
         <module>apps/payment-app</module>
+        <module>modules/config-api</module>
+        <module>modules/config-impl</module>
+        <module>apps/config-app</module>
     </modules>
 
     <dependencyManagement>
@@ -26,6 +29,11 @@
             <dependency>
                 <groupId>ir.gatewayhub</groupId>
                 <artifactId>payment-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ir.gatewayhub</groupId>
+                <artifactId>config-api</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>
