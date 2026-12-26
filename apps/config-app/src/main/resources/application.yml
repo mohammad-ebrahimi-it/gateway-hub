@@ -16,3 +16,5 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.jdbc.time_zone: UTC
+config:
+  internal-key: ${INTERNAL_API_KEY}
