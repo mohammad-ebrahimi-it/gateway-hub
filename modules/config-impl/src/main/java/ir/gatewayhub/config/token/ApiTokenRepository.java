@@ -10,4 +10,6 @@ public interface ApiTokenRepository extends JpaRepository<ApiToken, Long> {
 
     @Query ("select t from ApiToken t join fetch t.gateway where t.tokenHash = :tokenHash")
     Optional<ApiToken> findByTokenHash(@Param("tokenHash") String tokenHash);
+
+    Optional<ApiToken> findByIdAndGatewayId(Long id, Long gatewayId);
 } 

@@ -54,9 +54,16 @@ public class ApiToken {
     protected ApiToken() {
     }
 
+    public Long getId() {
+        return id;
+    }
+
+    public String getTokenPrefix() {
+        return tokenPrefix;
+    }
 
     public static ApiToken issue(Gateway gateway, String tokenHash, String tokenPrefix,
-        Instant expiresAt, Instant now) {
+                                 Instant expiresAt, Instant now) {
             ApiToken token = new ApiToken();
 
             token.gateway = gateway;
