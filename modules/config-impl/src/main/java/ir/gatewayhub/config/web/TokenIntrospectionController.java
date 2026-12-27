@@ -3,11 +3,13 @@ package ir.gatewayhub.config.web;
 import ir.gatewayhub.config.api.GatewayAuthenticator;
 import ir.gatewayhub.config.api.IntrospectionRequest;
 import ir.gatewayhub.config.api.IntrospectionResponse;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@ConditionalOnProperty(name = "config.internal-api.enabled", havingValue = "true", matchIfMissing = true)
 public class TokenIntrospectionController {
 
     private final GatewayAuthenticator authenticator;

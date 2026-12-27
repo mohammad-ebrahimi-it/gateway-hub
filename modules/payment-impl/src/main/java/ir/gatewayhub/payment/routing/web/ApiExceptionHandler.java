@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-@RestControllerAdvice
+@RestControllerAdvice(basePackages = "ir.gatewayhub.payment")
 public class ApiExceptionHandler {
     @ExceptionHandler(UnknownProviderException.class)
     ProblemDetail handleUnknownProvider(UnknownProviderException exception) {

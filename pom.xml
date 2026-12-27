@@ -22,6 +22,7 @@
         <module>modules/config-api</module>
         <module>modules/config-impl</module>
         <module>apps/config-app</module>
+        <module>apps/monolith-app</module>
     </modules>
 
     <dependencyManagement>
