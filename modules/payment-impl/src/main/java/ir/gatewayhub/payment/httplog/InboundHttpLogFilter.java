@@ -81,7 +81,7 @@ public class InboundHttpLogFilter extends OncePerRequestFilter {
     private String describe(HttpServletRequest request) {
         StringBuilder text = new StringBuilder("method=").append(request.getMethod());
 
-        String gatewayId = request.getHeader("X-Gateway-Id");
+        Object gatewayId = request.getAttribute("gatewayId");
         if (gatewayId != null) {
             text.append(", gatewayId=").append(gatewayId);
         }

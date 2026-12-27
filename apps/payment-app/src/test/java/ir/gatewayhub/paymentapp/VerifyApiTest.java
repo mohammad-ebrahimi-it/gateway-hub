@@ -193,7 +193,7 @@ public class VerifyApiTest {
     private MvcTestResult verify(String token, String gatewayId) {
         return mvc.post()
                 .uri("/api/v1/payments/{token}/verify", token)
-                .header("X-Gateway-Id", gatewayId)
+                .header("Authorization", "Bearer gh_test_1")
                 .exchange();
     }
 

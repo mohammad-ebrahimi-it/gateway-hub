@@ -30,7 +30,7 @@ public class PaymentTestSupport {
      String createPayment(String orderId) throws Exception {
         MvcTestResult created = mvc.post()
                 .uri("/api/v1/payments")
-                .header("X-Gateway-Id", "1")
+                .header("Authorization", "Bearer gh_test_1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"orderId":"%s","amount":50000,"currency":"IRT",
@@ -70,7 +70,7 @@ public class PaymentTestSupport {
     MvcTestResult verify(String token) {
         return mvc.post()
                 .uri("/api/v1/payments/{token}/verify", token)
-                .header("X-Gateway-id", "1")
+                .header("Authorization", "Bearer gh_test_1")
                 .exchange();
     }
 

@@ -7,3 +7,5 @@ payment:
       enabled: false
     recovery:
       enabled: false
+    gateway-auth:
+      mode: stub

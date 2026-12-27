@@ -1,5 +1,6 @@
 package ir.gatewayhub.payment.routing.web;
 
+import ir.gatewayhub.payment.gatewayauth.GatewayAuthFilter;
 import ir.gatewayhub.payment.routing.web.dto.CreatePaymentRequest;
 import ir.gatewayhub.payment.routing.web.dto.CreatePaymentResponse;
 import ir.gatewayhub.payment.transaction.services.PaymentService;
@@ -18,7 +19,7 @@ public class PaymentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CreatePaymentResponse create(@RequestHeader("X-Gateway-Id") Long gatewayId,
+    public CreatePaymentResponse create(@RequestAttribute(GatewayAuthFilter.GATEWAY_ID) Long gatewayId,
                                         @Valid @RequestBody CreatePaymentRequest request) {
         return CreatePaymentResponse.from(service.create(gatewayId, request.orderId(), request.amount(),
                 request.currency(), request.callbackUrl()));

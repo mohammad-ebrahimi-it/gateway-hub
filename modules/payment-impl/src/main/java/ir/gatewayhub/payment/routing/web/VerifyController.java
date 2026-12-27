@@ -1,5 +1,6 @@
 package ir.gatewayhub.payment.routing.web;
 
+import ir.gatewayhub.payment.gatewayauth.GatewayAuthFilter;
 import ir.gatewayhub.payment.routing.web.dto.VerifyPaymentResponse;
 import ir.gatewayhub.payment.transaction.services.VerifyService;
 import org.springframework.web.bind.annotation.*;
@@ -15,7 +16,7 @@ public class VerifyController {
 
     @PostMapping("/{payToken}/verify")
     public VerifyPaymentResponse verify(@PathVariable String payToken,
-                                        @RequestHeader("X-Gateway-Id") Long gatewayId) {
+                                        @RequestAttribute(GatewayAuthFilter.GATEWAY_ID) Long gatewayId) {
         return VerifyPaymentResponse.from(service.verify(payToken, gatewayId));
     }
 }

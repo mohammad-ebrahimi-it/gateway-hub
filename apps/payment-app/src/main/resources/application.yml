@@ -18,3 +18,6 @@ spring:
 
 payment:
   public-base-url: http://localhost:8083
+  config-service:
+    url: http://localhost:8081
+    internal-key: ${INTERNAL_API_KEY}

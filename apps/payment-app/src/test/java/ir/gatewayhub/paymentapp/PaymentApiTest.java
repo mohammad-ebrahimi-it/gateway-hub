@@ -77,7 +77,7 @@ public class PaymentApiTest {
     private MvcTestResult post(String body) {
         return mvc.post()
                 .uri("/api/v1/payments")
-                .header("X-Gateway-Id", "1")
+                .header("Authorization", "Bearer gh_test_1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body)
                 .exchange();
