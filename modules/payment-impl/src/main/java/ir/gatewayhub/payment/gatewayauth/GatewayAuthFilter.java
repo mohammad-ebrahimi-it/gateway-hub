@@ -16,6 +16,7 @@ import java.util.Optional;
 public class GatewayAuthFilter extends OncePerRequestFilter {
 
     public static final String GATEWAY_ID = "gatewayId";
+    public static final String DEFAULT_CURRENCY = "defaultCurrency";
     private static final Logger log = LoggerFactory.getLogger(GatewayAuthFilter.class);
 
     private final GatewayAuthenticator authenticator;
@@ -48,6 +49,7 @@ public class GatewayAuthFilter extends OncePerRequestFilter {
             return;
         }
 
+        request.setAttribute(DEFAULT_CURRENCY, gateway.get().defaultCurrency());
         request.setAttribute(GATEWAY_ID, gateway.get().gatewayId());
 
         chain.doFilter(request, response);
