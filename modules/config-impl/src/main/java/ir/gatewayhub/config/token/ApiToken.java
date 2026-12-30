@@ -62,6 +62,18 @@ public class ApiToken {
         return tokenPrefix;
     }
 
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    public Instant getRevokedAt() {
+        return revokedAt;
+    }
+
     public static ApiToken issue(Gateway gateway, String tokenHash, String tokenPrefix,
                                  Instant expiresAt, Instant now) {
             ApiToken token = new ApiToken();

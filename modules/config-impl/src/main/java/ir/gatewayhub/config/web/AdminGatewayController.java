@@ -3,12 +3,14 @@ package ir.gatewayhub.config.web;
 import ir.gatewayhub.config.gateway.GatewayService;
 import ir.gatewayhub.config.token.IssuedToken;
 import ir.gatewayhub.config.token.TokenService;
+import ir.gatewayhub.config.token.TokenSummary;
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -41,5 +43,10 @@ public class AdminGatewayController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void revoke(@PathVariable Long gatewayId,@PathVariable Long tokenId) {
         tokenService.revoke(gatewayId, tokenId);
+    }
+
+    @GetMapping("{gatewayId}/tokens")
+    public List<TokenSummary> fetchGatewayTokens(@PathVariable Long gatewayId) {
+        return tokenService.list(gatewayId);
     }
 }

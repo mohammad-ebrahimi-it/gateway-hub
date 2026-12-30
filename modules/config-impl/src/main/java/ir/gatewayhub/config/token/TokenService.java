@@ -7,6 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class TokenService {
@@ -44,5 +46,22 @@ public class TokenService {
                 .orElseThrow(TokenNotFoundException::new);
 
         token.revoke(clock.instant());
+    }
+
+    public List<TokenSummary> list(Long gatewayId) {
+        if (!gateways.existsById(gatewayId)) {
+            throw new GatewayNotFoundException();
+        }
+
+        List<TokenSummary> result = new ArrayList<>();
+        for (ApiToken token: tokens.findAllByGatewayIdOrderByCreatedAtDesc(gatewayId)) {
+            result.add(new TokenSummary(token.getId(),
+                    token.getTokenPrefix(),
+                    token.getCreatedAt(),
+                    token.getExpiresAt(),
+                    token.getRevokedAt()));
+        }
+
+        return result;
     }
 }

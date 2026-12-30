@@ -1,5 +1,6 @@
 package ir.gatewayhub.config.token;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,4 +13,6 @@ public interface ApiTokenRepository extends JpaRepository<ApiToken, Long> {
     Optional<ApiToken> findByTokenHash(@Param("tokenHash") String tokenHash);
 
     Optional<ApiToken> findByIdAndGatewayId(Long id, Long gatewayId);
-} 
+
+    List<ApiToken> findAllByGatewayIdOrderByCreatedAtDesc(Long gatewayId);
+}
