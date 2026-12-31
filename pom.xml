@@ -18,11 +18,14 @@
         <module>modules/payment-api</module>
         <module>modules/payment-impl</module>
         <module>modules/adapters/provider-mock</module>
-        <module>apps/payment-app</module>
         <module>modules/config-api</module>
         <module>modules/config-impl</module>
+        <module>modules/identity-impl</module>
+
+        <module>apps/payment-app</module>
         <module>apps/config-app</module>
         <module>apps/monolith-app</module>
+        <module>apps/identity-app</module>
     </modules>
 
     <dependencyManagement>
