@@ -15,7 +15,7 @@ public class IdentityExceptionHandler {
 
     @ExceptionHandler(DuplicateEmailException.class)
     ProblemDetail duplicateEmail() {
-        return problem(HttpStatus.CONFLICT, "DUPLICATE_EMIL");
+        return problem(HttpStatus.CONFLICT, "DUPLICATE_EMAIL");
     }
 
     @ExceptionHandler(WeakPasswordException.class)
