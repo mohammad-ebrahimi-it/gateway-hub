@@ -40,7 +40,7 @@ public class RegistrationService {
 
         Instant now = clock.instant();
         String passwordHash = passwordEncoder.encode(password);
-        String normalizedEmail = email.strip().toLowerCase(Locale.ROOT);
+        String normalizedEmail = UserAccount.normalizeEmail(email);
 
         try {
             return transaction.execute(status -> {

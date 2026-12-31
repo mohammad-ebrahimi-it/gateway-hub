@@ -15,3 +15,13 @@ spring:
       ddl-auto: validate
   flyway:
     locations: classpath:db/migration/identity
+identity:
+  jwt:
+    issuer: http://127.0.0.1:8082
+    access-ttl: 10m
+    key-id: identity-1
+    private-key: file:${user.home}/.gatewayhub/keys/private.pem
+    public-key: file:${user.home}/.gatewayhub/keys/public.pem
+logging:
+  level:
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping: trace

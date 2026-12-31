@@ -5,6 +5,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Locale;
 
 @Entity
 @Table(name = "user_app")
@@ -55,5 +56,25 @@ public class UserAccount {
 
     public Long getId() {
         return id;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public Long getMerchantId() {
+        return merchantId;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public static String normalizeEmail(String email) {
+        return email.strip().toLowerCase(Locale.ROOT);
+    }
+
+    public boolean isActive() {
+        return status == UserStatus.ACTIVE;
     }
 }

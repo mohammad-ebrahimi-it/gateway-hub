@@ -1,5 +1,6 @@
 package ir.gatewayhub.identity.web;
 
+import ir.gatewayhub.identity.login.InvalidCredentialsException;
 import ir.gatewayhub.identity.registration.DuplicateEmailException;
 import ir.gatewayhub.identity.registration.WeakPasswordException;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,11 @@ public class IdentityExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail validation() {
         return problem(HttpStatus.UNPROCESSABLE_CONTENT, "VALIDATION_FAILED");
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    ProblemDetail invalidCredentials() {
+        return problem(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS");
     }
 
     private ProblemDetail problem(HttpStatus status, String code) {
