@@ -35,7 +35,7 @@ public class AdminGatewayController {
     @PostMapping("/{gatewayId}/tokens")
     public ResponseEntity<IssuedToken> issue(@PathVariable Long gatewayId) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .cacheControl(CacheControl.noCache())
+                .cacheControl(CacheControl.noStore())
                 .body(tokenService.issue(gatewayId));
     }
 

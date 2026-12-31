@@ -1,4 +1,4 @@
-package ir.gatewayhub.payment.sheduling;
+package ir.gatewayhub.payment.scheduling;
 
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
