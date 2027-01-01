@@ -3,6 +3,8 @@ package ir.gatewayhub.identity.web;
 import ir.gatewayhub.identity.login.InvalidCredentialsException;
 import ir.gatewayhub.identity.registration.DuplicateEmailException;
 import ir.gatewayhub.identity.registration.WeakPasswordException;
+import ir.gatewayhub.identity.session.InvalidRefreshTokenException;
+import ir.gatewayhub.identity.session.RefreshConflictException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +33,16 @@ public class IdentityExceptionHandler {
     @ExceptionHandler(InvalidCredentialsException.class)
     ProblemDetail invalidCredentials() {
         return problem(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS");
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    ProblemDetail invalidRefreshToken() {
+        return problem(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN");
+    }
+
+    @ExceptionHandler(RefreshConflictException.class)
+    ProblemDetail refreshTokenConflict() {
+        return problem(HttpStatus.CONFLICT, "REFRESH_CONFLICT");
     }
 
     private ProblemDetail problem(HttpStatus status, String code) {

@@ -1,5 +1,7 @@
 package ir.gatewayhub.identity.login;
 
+import ir.gatewayhub.identity.session.SessionService;
+import ir.gatewayhub.identity.session.TokenPair;
 import ir.gatewayhub.identity.token.AccessToken;
 import ir.gatewayhub.identity.token.AccessTokenIssuer;
 import ir.gatewayhub.identity.user.UserAccount;
@@ -16,17 +18,17 @@ public class LoginService {
 
     private final UserAccountRepository users;
     private final PasswordEncoder passwordEncoder;
-    private final AccessTokenIssuer issuer;
+    private final SessionService sessions;
     private final String dummyHash;
 
-    public LoginService(UserAccountRepository users, PasswordEncoder passwordEncoder, AccessTokenIssuer issuer) {
+    public LoginService(UserAccountRepository users, PasswordEncoder passwordEncoder, SessionService sessions) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
-        this.issuer = issuer;
+        this.sessions = sessions;
         this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
-    public AccessToken login(String email, String password) {
+    public TokenPair login(String email, String password) {
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new InvalidCredentialsException();
         }
@@ -40,6 +42,6 @@ public class LoginService {
             throw new InvalidCredentialsException();
         }
 
-        return issuer.issue(found.get());
+        return sessions.start(found.get());
     }
 }

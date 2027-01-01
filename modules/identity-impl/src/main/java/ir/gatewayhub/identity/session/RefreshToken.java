@@ -103,4 +103,12 @@ public class RefreshToken {
     public Instant getExpiresAt() {
         return expiresAt;
     }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    String getTokenHash() {
+        return tokenHash;
+    }
 }
