@@ -33,7 +33,7 @@ public class ArchitectureTest {
     @ArchTest
     static final ArchRule apiModulesArePlainJava = noClasses()
             .that().resideInAnyPackage("ir.gatewayhub.config.api..", "ir.gatewayhub.payment.api..")
-            .should().dependOnClassesThat().resideInAnyPackage("org.springfamework..", "jakarta..");
+            .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta..");
 
     @ArchTest
     static final ArchRule businessDoesNotKnowWeb = noClasses()

@@ -1,15 +1,11 @@
-package ir.gatewayhub.identity.lgoin;
+package ir.gatewayhub.identity.login;
 
-import ir.gatewayhub.identity.login.InvalidCredentialsException;
-import ir.gatewayhub.identity.login.LoginService;
 import ir.gatewayhub.identity.session.SessionService;
 import ir.gatewayhub.identity.user.UserAccount;
 import ir.gatewayhub.identity.user.UserAccountRepository;
-import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -45,7 +41,7 @@ public class LoginServiceTest {
         when(users.findByEmail("owner@shop.ir")).thenReturn(Optional.of(user));
         when(users.findByIdForUpdate(any())).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(any(), any()))
-                .thenAnswer(call -> "reight".equals(call.getArgument(0)));
+                .thenAnswer(call -> "right".equals(call.getArgument(0)));
         LoginService service = new LoginService(users, passwordEncoder, sessions,
                 5, Duration.ofMinutes(15),
                 new TransactionTemplate(transactionManager),
