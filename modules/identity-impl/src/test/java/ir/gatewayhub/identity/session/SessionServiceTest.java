@@ -95,4 +95,17 @@ public class SessionServiceTest {
                 .isEqualTo(generator.hash(pair.refreshToken()));
     }
 
+    @Test
+    void revoke_all_for_user_revokes_and_commits() {
+        RefreshToken phone = RefreshToken.startSession(1L, "hash-phone", NOW, TTL);
+        RefreshToken laptop = RefreshToken.startSession(1L, "hash-laptop", NOW, TTL);
+        when(tokens.findAllByUserId(1L)).thenReturn(List.of(phone, laptop));
+
+        service.revokeAllForUser(1L);
+
+        assertThat(phone.isRevoked()).isTrue();
+        assertThat(laptop.isRevoked()).isTrue();
+        verify(transactionManager).commit(any());
+    }
+
 }

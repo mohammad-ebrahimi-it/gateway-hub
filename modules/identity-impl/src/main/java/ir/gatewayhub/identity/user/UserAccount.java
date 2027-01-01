@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 
@@ -37,6 +38,13 @@ public class UserAccount {
 
     @Version
     private Long version;
+
+    @Column(name = "failed_login_count")
+    private int failedLoginCount;
+
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "locked_until")
+    private Instant lockedUntil;
 
     protected UserAccount() {}
 
@@ -76,5 +84,22 @@ public class UserAccount {
 
     public boolean isActive() {
         return status == UserStatus.ACTIVE;
+    }
+
+    public boolean isLocked(Instant now) {
+        return lockedUntil != null && now.isBefore(lockedUntil);
+    }
+
+    public void recordFailedLogin(Instant now, int maxFailures, Duration lockDuration) {
+        failedLoginCount++;
+        if (failedLoginCount >= maxFailures) {
+            lockedUntil = now.plus(lockDuration);
+            failedLoginCount = 0;
+        }
+    }
+
+    public void recordSuccessfulLogin() {
+        failedLoginCount = 0;
+        lockedUntil = null;
     }
 }

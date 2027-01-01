@@ -12,6 +12,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -70,6 +71,20 @@ public class SessionService {
         } catch (OptimisticLockingFailureException exception) {{
             throw new RefreshConflictException();
         }}
+    }
+
+    public void revokeAllForUser(Long userId) {
+       try {
+           transaction.executeWithoutResult(status -> {
+               Instant now = clock.instant();
+               for (RefreshToken token : tokens.findAllByUserId(userId)) {
+                   token.revoke(now);
+               }
+           });
+       } catch (OptimisticLockingFailureException exception) {
+           throw new RefreshConflictException();
+       }
+
     }
 
     private Optional<TokenPair> rotate(String newToken) {
